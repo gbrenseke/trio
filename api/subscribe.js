@@ -58,8 +58,10 @@ module.exports = async (req, res) => {
       }),
     });
     if (!r.ok) {
-      console.error('beehiiv error', r.status, await r.text());
-      return res.status(502).json({ ok: false, error: 'Couldn’t save your email. Try again in a minute.' });
+      const body = await r.text();
+      console.error('beehiiv error', r.status, body);
+      // Status code only (no beehiiv response body) so problems can be diagnosed from the browser.
+      return res.status(502).json({ ok: false, error: `Couldn’t save your email (code ${r.status}). Try again in a minute.` });
     }
     return res.status(200).json({ ok: true });
   } catch (e) {
