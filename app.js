@@ -6,14 +6,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* Prototype route for share links and QR codes: this artifact's own URL. Replace with the production domain later. */
 const APP_URL='https://trio-mocha-tau.vercel.app';
 
-/* ===== BACKEND INTEGRATION POINTS (all simulated in this prototype) =====
+/* ===== BACKEND INTEGRATION POINTS =====
+   submitSignup + saveDelivery are LIVE: they call /api/subscribe (Vercel function → beehiiv). The rest is still simulated.
    submitSignup(email, profile)   → newsletter provider (Beehiiv, Kit, Resend…) + user DB
    saveDelivery(email, day, time) → scheduler that sends the weekly email
    expressInterest(myCode, theirCode, choice) → private mutual-interest store; reveal only when both opt in
    fetchWeeklyPicks(profile)      → event scanning + ranking service (replaces T.RECS sample data) */
+const post=body=>fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({ok:false}))).catch(()=>({ok:false,error:'No connection. Try again.'}));
+const utm=()=>{const q=new URLSearchParams(location.search);return{utm_source:q.get('utm_source')||(inviter?'invite':'trio-quiz'),utm_medium:q.get('utm_medium')||'quiz'}};
 const API={
- submitSignup:(email,P)=>new Promise(r=>setTimeout(()=>r({ok:true,simulated:true}),500)),
- saveDelivery:(email,day,time)=>new Promise(r=>setTimeout(()=>r({ok:true,simulated:true}),300)),
+ submitSignup:(email,P)=>post({email,...utm(),website:($('#hp')||{}).value||'',fields:{first_name:P.name,persona:P.persona.name,persona_code:P.code,city:S.city||'Phoenix, AZ',drive_minutes:S.radius??20,intent:S.intent,interests:(P.favs||[]).concat((P.ints||[]).filter(x=>!(P.favs||[]).includes(x))).slice(0,8),budget:S.bud}}),
+ saveDelivery:(email,day,time)=>post({email,update:true,fields:{delivery_day:WEEKF[+day]||'',delivery_time:time||''}}),
  expressInterest:(theirKey,choice)=>new Promise(r=>setTimeout(()=>r({ok:true,simulated:true,mutual:choice==='yes'&&!!(T.MATCHES.find(m=>m.key===theirKey)||{}).opt}),600))
 };
 
@@ -115,6 +118,7 @@ reveal:()=>{
  <div class="lockwrap">${rs.slice(1).map((r,n)=>`<div class="blur" aria-hidden="true">${recCard(r,{kick:`Date idea ${n+2} · ${r.cat}`,mini:false})}</div>`).join('')}
   <form class="overlay" id="signup" novalidate><h2>There’s more to your week.</h2><p class="sub">Unlock your other two date ideas and get three new ones, picked for you, every week.</p>
   <label class="lbl" for="emailt" style="margin-top:16px">Email</label><input class="inp" id="emailt" type="email" autocomplete="email" inputmode="email" value="${esc(S.emailt||'')}" placeholder="you@email.com">
+  <input id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;height:0;width:0;opacity:0">
   <div class="err" id="err"></div><button class="btn" style="width:100%" type="submit" id="signupbtn">Unlock my dates</button></form></div>`},
 deliver:()=>`<div class="tag">Delivery</div><h1>When should we send your weekly inspiration?</h1><p class="sub">Choose the day you like planning your week.</p>
  <div class="pick7 q">${WEEK.map((d,n)=>`<button class="chip" data-one="dday" data-v="${n}" aria-pressed="${S.dday==n}" aria-label="${WEEKF[n]}">${d}</button>`).join('')}</div>
@@ -122,7 +126,7 @@ deliver:()=>`<div class="tag">Delivery</div><h1>When should we send your weekly 
 confirm:()=>{const p=prof();return `<div class="confirm"><div class="seal"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F1E1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
  <h1 style="font-size:40px">You’re on the list.</h1><p class="sub" style="font-size:18px">Your three date ideas for ${esc(p.persona.name.replace(/^The /,'the '))} will come every <b style="color:var(--ink)">${WEEKF[+S.dday]}</b> at ${esc(S.dtime||'7 AM')}.</p>
  <p class="sub">We can’t wait to see where the week takes you.</p>
- <p style="margin-top:26px"><span class="proto">Prototype · no emails are scheduled until an email service is connected</span></p></div>`},
+ </div>`},
 explore:()=>{const p=prof(),rs=T.picks(p);return `<div class="tag">This week · for ${esc(p.persona.name)}</div><h1>Your three dates</h1><p class="sub">Tap a pin to preview, or scroll for the full story.</p>
  <div class="about" style="--pb:${p.pal[0]};--pi:${p.pal[1]}"><div class="ab-top"><img src="${img(A.card(p,'feed'))}" alt=""><div><small>Your persona</small><b>${esc(p.persona.name)}</b><span>${esc(p.desc)}</span></div></div>
  <div class="dims">${p.dims.map(d=>`<div><i style="width:${d.pct}%"></i><span>${d.pct}% ${esc(d.word)}</span></div>`).join('')}</div>
@@ -243,7 +247,8 @@ document.addEventListener('submit',async e=>{
  if(e.target.id!=='signup')return;e.preventDefault();
  const v=($('#emailt').value||'').trim();if(!emailOk(v)){$('#err').textContent='Enter a valid email address.';$('#emailt').focus();return}
  const b=$('#signupbtn');b.disabled=true;b.textContent='Saving…';
- await API.submitSignup(v,prof());S.emailt=v;S.signed=true;save();to('deliver');
+ const res=await API.submitSignup(v,prof());if(!res.ok){$('#err').textContent=res.error||'Couldn’t save your email. Try again.';b.disabled=false;b.textContent='Unlock my dates';return}
+ S.emailt=v;S.signed=true;save();to('deliver');
 });
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='radius'){S.radius=+t.value;$('#rv').textContent=t.value}

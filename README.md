@@ -14,5 +14,8 @@ No build step. Open `index.html` in a browser, or deploy the folder to Vercel/Ne
 ## After deploying
 Live at https://trio-mocha-tau.vercel.app (auto-deploys from `main` via Vercel). If the domain changes, update `APP_URL` in `app.js`.
 
+## Email signups (live)
+`api/subscribe.js` is a Vercel function that adds each signup to the Trio beehiiv publication with their persona and quiz answers as custom fields (created automatically on first signup). It needs `BEEHIIV_API_KEY` set in Vercel → Settings → Environment Variables. Never commit the key.
+
 ## Not real yet (needs a backend)
-Email signup and weekly sending, delivery scheduling, private mutual-interest matching, live event scanning, real venue photos, live map.
+Weekly sending (beehiiv sends one Wednesday issue for now; per-person delivery day/time is saved but not used yet), private mutual-interest matching, live event scanning, real venue photos, live map.
