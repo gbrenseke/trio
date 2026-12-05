@@ -8,7 +8,7 @@ let fieldsReady = false;
 
 const call = (path, opts = {}) => fetch(BASE + path, {
   ...opts,
-  headers: { Authorization: `Bearer ${process.env.BEEHIIV_API_KEY}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  headers: { Authorization: `Bearer ${(process.env.BEEHIIV_API_KEY || "").trim().replace(/^Bearer\s+/i, "")}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
 });
 
 // beehiiv ignores custom fields that don't exist yet, so create any missing ones once per server instance.
