@@ -4,7 +4,7 @@ const T=window.TRIO,A=window.ART;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Prototype route for share links and QR codes: this artifact's own URL. Replace with the production domain later. */
-const APP_URL='https://claude.ai/artifact/USEqDogHMaizEKSNsPfJnA';
+const APP_URL='https://trio-mocha-tau.vercel.app';
 
 /* ===== BACKEND INTEGRATION POINTS (all simulated in this prototype) =====
    submitSignup(email, profile)   → newsletter provider (Beehiiv, Kit, Resend…) + user DB
